@@ -1,0 +1,57 @@
+# 云端编译 iOS App（GitHub Actions 免费 macOS 编译机）
+# 推送到 GitHub 后自动编译出未签名 .ipa，用 AltStore/Sideloadly 装进 iPhone
+name: Build iOS IPA
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Locate project (works whether files are at root or in ios-baton/)
+        run: |
+          if [ -d ios-baton ]; then
+            mv ios-baton/project.yml ios-baton/README.md . 2>/dev/null || true
+            mv ios-baton/Baton .
+            mv ios-baton/.github .
+            rmdir ios-baton 2>/dev/null || true
+          fi
+          ls -la
+
+      - name: Install xcodegen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Archive (unsigned, AltStore will sign it)
+        run: |
+          xcodebuild -project Baton.xcodeproj -scheme Baton \
+            -sdk iphoneos -configuration Release \
+            -archivePath build/Baton.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            archive
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Baton.xcarchive/Products/Applications/Baton.app Payload/
+          ditto -c -k --keepParent Payload Baton.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Baton-unsigned
+          path: Baton.ipa
+
+      - name: Publish release (download page)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: 应援棒 App v1.0 (build ${{ github.run_number }})
+          files: Baton.ipa
