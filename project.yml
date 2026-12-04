@@ -1,0 +1,29 @@
+# xcodegen 配置：云端(GitHub Actions)用它生成 Xcode 工程
+# 不需要 Mac、不需要打开 Xcode —— 纯文本即可构建 iOS App
+name: Baton
+options:
+  bundleIdPrefix: com.baton
+  deploymentTarget:
+    iOS: "15.0"
+targets:
+  Baton:
+    type: application
+    platform: iOS
+    sources: [Baton]
+    scheme: {}
+    info:
+      path: Baton/Info.plist
+      properties:
+        CFBundleDisplayName: 应援棒
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        NSBluetoothAlwaysUsageDescription: 需要蓝牙权限来连接和控制你的应援棒（BATON）
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.baton.console
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+        CODE_SIGN_STYLE: Automatic
